@@ -1,0 +1,32 @@
+body { background:#1e222d; color:#c5c9d3; font-family:sans-serif; margin:0; padding:12px 16px; }
+h1 { font-size:18px; font-weight:normal; margin:2px 0 10px; }
+.bar { display:flex; gap:10px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+.sel { background:#2a2e39; color:#c5c9d3; border:1px solid #3a3f4b; padding:5px 8px; border-radius:4px; font-size:14px; }
+.btn { background:#2a4d69; color:#e8eaf0; border:1px solid #3a6d8f; padding:6px 14px; border-radius:4px; font-size:14px; cursor:pointer; }
+.btn:hover { background:#3a6d8f; }
+.btn.on { background:#7a5c2a; border-color:#b3873d; }
+.btn.right { margin-left:auto; }
+.btn.small { background:#2a2e39; border-color:#3a3f4b; }
+.ind { display:flex; gap:16px; align-items:center; font-size:14px; margin-bottom:6px; }
+.ind label { cursor:pointer; user-select:none; }
+.note { color:#8a90a0; font-size:13px; margin-bottom:6px; }
+#live { width:100%; position:relative; }
+#ov { position:absolute; left:0; top:0; width:100%; height:100%; z-index:10; pointer-events:none; }
+
+#props { display:none; gap:8px; align-items:center; flex-wrap:wrap; background:#262b36; border:1px solid #3a3f4b; border-radius:4px; padding:8px; margin-bottom:8px; font-size:13px; }
+#props input { width:110px; background:#1e222d; color:#c5c9d3;  border:1px solid #3a3f4b; border-radius:3px; padding:3px 6px; }
+
+.inddrop { position: relative; display: inline-block; }
+.indbtn { background: #1f2733; color: #d1d4dc; border: 1px solid #2a2e39; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.indpanel { display: none; position: absolute; top: 100%; left: 0; z-index: 50; background: #131722; border: 1px solid #2a2e39; border-radius: 6px; padding: 8px 12px; min-width: 180px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.indpanel.open { display: block; }
+.indpanel label { display: block; padding: 4px 0; color: #d1d4dc; font-size: 13px; white-space: nowrap; cursor: pointer; }
+
+.wl-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 8px; color: #d1d4dc; font-size: 13px; cursor: pointer; border-radius: 4px; white-space: nowrap; width: 100%; box-sizing: border-box; }
+.wl-item:hover { background: #1f2733; }
+.wl-item.active { background: #2c3e50; color: #fff; }
+.wl-row { display: flex; align-items: center; gap: 6px; }
+.wl-name { white-space: nowrap; }
+.wl-tfs { display: flex; gap: 2px; flex-shrink: 0; }
+.wl-tf { background: #1f2733; color: #a5b0c0; border: 1px solid #2a2e39; border-radius: 3px; font-size: 10px; padding: 1px 4px; cursor: pointer; }
+.wl-tf:hover { background: #2a2e39; color: #fff; }
