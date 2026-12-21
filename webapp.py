@@ -120,6 +120,7 @@ PAGE = """<!doctype html>
 <script src="/static/chart.js"></script>
 <script src="/static/draw.js"></script>
 <script src="/static/ind.js"></script>
+<script src="/static/ui.js"></script>
 </head>
 <body>
 <h1>МиниТ <span class="lbl">живые графики · бета</span></h1>
@@ -134,6 +135,7 @@ PAGE = """<!doctype html>
     <button class="indbtn" id="indBtn">Индикаторы ▾</button>
     <div class="indpanel" id="indPanel">
       <label><input type="checkbox" id="ckSMA" checked> <span id="lblSMA">SMA</span></label>
+      <label><input type="checkbox" id="ckSMA50"> <span id="lblSMA50">SMA50</span></label>
       <label><input type="checkbox" id="ckSMA50"> SMA 50</label>
       <label><input type="checkbox" id="ckEMA"> EMA 20</label>
       <label><input type="checkbox" id="ckBB"> Bollinger (20,2)</label>
@@ -172,124 +174,16 @@ try {
   const c = JSON.parse(localStorage.getItem('cuts') || 'null');
   if (Array.isArray(c) && c.length === 4) cuts = c;
 } catch (e) {}
-
-function el(id) { return document.getElementById(id); }
-function sel(key, def) { const v = localStorage.getItem(key); return v === null ? def : v; }
-
-function fillInst() {
-  const cur = sel('inst', 'rgbif');
-  el('instSel').innerHTML = Object.keys(INSTRUMENTS).map(k =>
-    '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' +
-    INSTRUMENTS[k].label + '</option>').join('');
-}
-function fillTf() {
-  const tfs = INSTRUMENTS[el('instSel').value].timeframes;
-  const want = sel('tf', tfs[0][0]);
-  const use = tfs.some(x => x[0] === want) ? want : tfs[0][0];
-  el('tfSel').innerHTML = tfs.map(x =>
-    '<option value="' + x[0] + '"' + (x[0] === use ? ' selected' : '') + '>' + x[1] + '</option>').join('');
-}
-
-function setMode(m) {
-  drawMode = (drawMode === m) ? null : m;
-  segStart = null; preview = null; closeProps();
-  el('btnH').textContent = 'Горизонталь';
-  el('btnS').textContent = 'Отрезок';
-  el('btnH').classList.toggle('on', drawMode === 'h');
-  el('btnS').classList.toggle('on', drawMode === 's');
-}
-function clearAll() {
-  saveArr(hlKey(), []); saveArr(segKey(), []);
-  redrawHL(); redrawOv();
-}
-
-function delSel() {
-  if (!selObj) return;
-  const k = selObj.type === 'h' ? hlKey() : segKey();
-  const arr = getArr(k); arr.splice(selObj.i, 1); saveArr(k, arr);
-  closeProps();
-}
-async function load(manual) {
-  const inst = el('instSel').value;
-  const tf = el('tfSel').value;
-  const resp = await fetch('/api/quotes?inst=' + inst + '&tf=' + tf);
-  const data = await resp.json();
-  const intraday = tf !== 'D';
-  const key = inst + '|' + tf;
-  segStart = null; preview = null;
-  if (chart && key === lastKey) {
-    updateSeries(data);
-  } else {
-    makeChart(intraday);
-    updateSeries(data);
-    chart.timeScale().fitContent();
-    lastKey = key;
-  }
-}
-
-el('instSel').addEventListener('change', () => { localStorage.setItem('inst', el('instSel').value); fillTf(); lastKey = ""; load(); });
-el('tfSel').addEventListener('change', () => { localStorage.setItem('tf', el('tfSel').value); lastKey = ""; load(); });
-['ckSMA', 'ckSMA50', 'ckEMA', 'ckBB', 'ckVOL', 'ckOI', 'ckRSI', 'ckMACD', 'ckADX', 'ckPANE'].forEach(id => {
-  el(id).checked = sel(id, ['ckSMA', 'ckVOL', 'ckPANE'].includes(id) ? '1' : '0') === '1';
-  el(id).addEventListener('change', () => { localStorage.setItem(id, el(id).checked ? '1' : '0'); applyChecks(); redrawOv(); });
-});
-el('indBtn').addEventListener('click', e => { e.stopPropagation(); el('wlPanel').classList.remove('open'); el('indPanel').classList.toggle('open'); });
-document.addEventListener('click', e => { if (!el('indPanel').contains(e.target)) el('indPanel').classList.remove('open'); });
-function pickInst(k, tf) {
-  const instChanged = el('instSel').value !== k;
-  if (instChanged) { el('instSel').value = k; localStorage.setItem('inst', k); fillTf(); }
-  if (tf !== undefined) { el('tfSel').value = tf; localStorage.setItem('tf', tf); }
-  if (instChanged) el('instSel').dispatchEvent(new Event('change'));
-  else el('tfSel').dispatchEvent(new Event('change'));
-  buildWatchlist();
-  el('wlPanel').classList.remove('open');
-}
-function buildWatchlist() {
-  const list = el('wlPanel');
-  const cur = el('instSel').value;
-  list.innerHTML = Object.keys(INSTRUMENTS).map(k =>
-    '<div class="wl-item' + (k === cur ? ' active' : '') + '">' +
-    '<div class="wl-row">' +
-    '<span class="wl-name" data-inst="' + k + '">' + INSTRUMENTS[k].label + '</span>' +
-    '<span class="wl-tfs">' + INSTRUMENTS[k].timeframes.map(tf =>
-      '<span class="wl-tf" data-inst="' + k + '" data-tf="' + tf[0] + '">' + tf[0] + '</span>').join('') +
-    '</span></div></div>').join('');
-  list.querySelectorAll('.wl-item').forEach(item => {
-    const k = item.querySelector('.wl-name').dataset.inst;
-    item.onclick = () => { if (el('instSel').value !== k) pickInst(k); };
-    item.querySelectorAll('.wl-tf').forEach(btn => {
-      btn.onclick = e => { e.stopPropagation(); pickInst(k, btn.dataset.tf); };
-    });
-  });
-}
-el('instSel').addEventListener('change', buildWatchlist);
-el('wlBtn').addEventListener('click', e => { e.stopPropagation(); el('indPanel').classList.remove('open'); el('wlPanel').classList.toggle('open'); });
-document.addEventListener('click', e => { if (!el('wlPanel').contains(e.target)) el('wlPanel').classList.remove('open'); });
-setInterval(redrawOv, 400);
-
-fillInst();
-fillTf();
-buildWatchlist();
-load();
 </script>
 <div class="foot">
   <span>обратная связь:</span>
   <input id="fbMsg" placeholder="ваше сообщение или предложение">
   <input id="fbTrap" style="display:none" tabindex="-1">
+  <input id="fbMail" style="display:none" tabindex="-1">
   <button class="btn" onclick="sendFb()">Отправить</button>
   <span id="fbOk"></span>
   <div class="legal">МиниТ · данные формы используются только для ответа вам</div>
 </div>
-<script>
-async function sendFb() {
-  const q = s => document.getElementById(s);
-  const r = await fetch('/feedback', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({msg: q('fbMsg').value, email: '', trap: q('fbTrap').value})});
-  const j = await r.json();
-  q('fbOk').textContent = j.ok ? 'спасибо, принято!' : (j.err || 'не получилось');
-  if (j.ok) { q('fbMsg').value = ''; q('fbMail').value = ''; }
-}
-</script>
 </body>
 </html>
 """

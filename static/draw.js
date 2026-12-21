@@ -135,4 +135,9 @@ function applyProps() {
   }
   closeProps();
 }
-
+function delSel() {
+  if (!selObj) return;
+  const k = selObj.type === 'h' ? hlKey() : segKey();
+  const arr = getArr(k); arr.splice(selObj.i, 1); saveArr(k, arr);
+  closeProps();
+}
