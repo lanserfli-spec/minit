@@ -132,7 +132,8 @@ PAGE = """<!doctype html>
   .ind label { cursor:pointer; user-select:none; }
   .note { color:#8a90a0; font-size:13px; margin-bottom:6px; }
   #live { width:100%; position:relative; }
-  #ov { position:absolute; left:0; top:0; pointer-events:none; }
+  #ov { position:absolute; left:0; top:0; width:100%; height:100%; z-index:10; pointer-events:none; }
+
   #props { display:none; gap:8px; align-items:center; flex-wrap:wrap;
            background:#262b36; border:1px solid #3a3f4b; border-radius:4px;
            padding:8px; margin-bottom:8px; font-size:13px; }
@@ -320,6 +321,9 @@ function distSeg(x, y, s) {
 }
 function redrawOv() {
   const cv = el('ov'), ctx = cv.getContext('2d');
+  if (cv.width !== cv.clientWidth || cv.height !== cv.clientHeight) {
+    cv.width = cv.clientWidth; cv.height = cv.clientHeight;
+  }
   ctx.clearRect(0, 0, cv.width, cv.height);
   if (!chart || !candles) return;
   if (el('ckPANE').checked) {
@@ -335,6 +339,14 @@ function redrawOv() {
   getSegs().forEach((s, i) => drawSegLine(ctx, ts, s,
     i === (selObj && selObj.type === 's' ? selObj.i : -1) ? '#ffffff' : '#f0b429', false));
   if (preview) drawSegLine(ctx, ts, preview, '#ffffff', true);
+  if (segStart) {
+  const mx = ts.timeToCoordinate(segStart.t), my = candles.priceToCoordinate(segStart.p);
+  if (mx !== null && my !== null) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(mx, my, 4, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
 }
 function drawSegLine(ctx, ts, s, color, dashed) {
   const x1 = ts.timeToCoordinate(s.t1), x2 = ts.timeToCoordinate(s.t2);
@@ -439,7 +451,7 @@ function makeChart(intraday) {
   box.onmousedown = e => {
     dx = e.clientX; dy = e.clientY; dragged = false;
     const rect = box.getBoundingClientRect();
-    const H = chart.height();
+    const H = cv.height;
     const y = e.clientY - rect.top;
     if (el('ckPANE').checked) {
       for (let k = 0; k < 4; k++) {
@@ -453,7 +465,7 @@ function makeChart(intraday) {
   };
   box.onmousemove = e => {
     const rect = box.getBoundingClientRect();
-    const H = chart.height();
+    const H = cv.height;
     const y = e.clientY - rect.top;
     if (dragCut !== null) {
       const lo = dragCut === 0 ? 0.2 : cuts[dragCut - 1] + 0.03;
