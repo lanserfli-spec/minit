@@ -166,15 +166,6 @@ PAGE = """<!doctype html>
 <div id="live"><canvas id="ov"></canvas></div>
 <script>
 const INSTRUMENTS = {inst_json};
-let chart = null, candles = null, svSMA = null, svVOL = null, svOI = null;
-let svRSI = null, svM = null, svMACD = null, svSIG = null;
-let lastKey = "";
-let drawMode = null;
-let segStart = null;
-let preview = null;
-let selObj = null;
-
-let cuts = [0.48, 0.65, 0.78, 0.89];
 try {
   const c = JSON.parse(localStorage.getItem('cuts') || 'null');
   if (Array.isArray(c) && c.length === 4) cuts = c;

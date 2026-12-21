@@ -1,3 +1,13 @@
+let chart = null, candles = null, svSMA = null, svVOL = null, svOI = null;
+let svRSI = null, svM = null, svMACD = null, svSIG = null;
+let lastKey = "";
+let drawMode = null;
+let segStart = null;
+let preview = null;
+let selObj = null;
+
+let cuts = [0.48, 0.65, 0.78, 0.89];
+
 function ema(vals, n) {
   const k = 2 / (n + 1); let prev = null;
   return vals.map(v => { prev = prev === null ? v : v * k + prev * (1 - k); return prev; });
