@@ -117,6 +117,7 @@ PAGE = """<!doctype html>
 <title>Мини-терминал</title>
 <script src="/static/lightweight-charts.js"></script>
   <link rel="stylesheet" href="/static/style.css">
+<script src="/static/chart.js"></script>
 </head>
 <body>
 <h1>МиниТ <span class="lbl">живые графики · бета</span></h1>
@@ -402,6 +403,9 @@ function makeChart(intraday) {
   svBBU = chart.addLineSeries({ color: '#4a5568', lineWidth: 1 });
   svBBL = chart.addLineSeries({ color: '#4a5568', lineWidth: 1 });
   svADX = chart.addLineSeries({ priceScaleId: 'rsi', color: '#00d2d3', lineWidth: 1 });
+  svDIP = chart.addLineSeries({ priceScaleId: 'rsi', color: '#26a69a', lineWidth: 1 });
+  svDIN = chart.addLineSeries({ priceScaleId: 'rsi', color: '#ef5350', lineWidth: 1 });
+
   applyCuts();
 
   let dx = 0, dy = 0, dragged = false, dragCut = null;
@@ -494,40 +498,6 @@ function makeChart(intraday) {
   });
 }
 
-function adxVals(data, n) {
-  if (data.length < 2 * n + 2) return [];
-  const pdm = [], ndm = [], tr = [];
-  for (let i = 1; i < data.length; i++) {
-    const up = data[i].h - data[i - 1].h;
-    const dn = data[i - 1].l - data[i].l;
-    pdm.push(up > dn && up > 0 ? up : 0);
-    ndm.push(dn > up && dn > 0 ? dn : 0);
-    tr.push(Math.max(data[i].h - data[i].l,
-      Math.abs(data[i].h - data[i - 1].c), Math.abs(data[i].l - data[i - 1].c)));
-  }
-  let sP = 0, sN = 0, sT = 0;
-  for (let i = 0; i < n; i++) { sP += pdm[i]; sN += ndm[i]; sT += tr[i]; }
-  const dxs = [], idxs = [];
-  for (let i = n; i < tr.length; i++) {
-    sP = sP - sP / n + pdm[i];
-    sN = sN - sN / n + ndm[i];
-    sT = sT - sT / n + tr[i];
-    const diP = 100 * sP / sT, diN = 100 * sN / sT;
-    dxs.push(100 * Math.abs(diP - diN) / ((diP + diN) || 1));
-    idxs.push(i + 1);
-  }
-  if (dxs.length < n) return [];
-  let a = 0;
-  for (let k = 0; k < n; k++) a += dxs[k];
-  a /= n;
-  const res = [{ i: idxs[n - 1], v: a }];
-  for (let k = n; k < dxs.length; k++) {
-    a = (a * (n - 1) + dxs[k]) / n;
-    res.push({ i: idxs[k], v: a });
-  }
-  return res;
-}
-
 let rsiLines = [];
 
 function updateSeries(data) {
@@ -571,7 +541,10 @@ function updateSeries(data) {
     }
     svBBM.setData(mb); svBBU.setData(ub); svBBL.setData(lb);
   }
-  svADX.setData(adxVals(data, 14).map(r => ({ time: T(data[r.i]), value: r.v })));
+  const [ax, dpx, dnx] = adxVals(data, 14);
+  svADX.setData(ax.map(r => ({ time: T(data[r.i]), value: r.v })));
+  svDIP.setData(dpx.map(r => ({ time: T(data[r.i]), value: r.v })));
+  svDIN.setData(dnx.map(r => ({ time: T(data[r.i]), value: r.v })));
   const hasOI = data.some(d => d.oi > 0);
   svOI.applyOptions({ visible: hasOI });
   svOI.setData(data.map(d => ({ time: T(d), value: d.oi })));
@@ -618,6 +591,9 @@ function applyChecks() {
   svBBU.applyOptions({ visible: el('ckBB').checked });
   svBBL.applyOptions({ visible: el('ckBB').checked });
   svADX.applyOptions({ visible: el('ckADX').checked });
+  svDIP.applyOptions({ visible: el('ckADX').checked });
+  svDIN.applyOptions({ visible: el('ckADX').checked });
+
 }
 
 async function load(manual) {
