@@ -117,10 +117,11 @@ PAGE = """<!doctype html>
 <title>Мини-терминал</title>
 <script src="/static/lightweight-charts.js"></script>
   <link rel="stylesheet" href="/static/style.css">
-<script src="/static/chart.js"></script>
-<script src="/static/draw.js"></script>
-<script src="/static/ind.js"></script>
-<script src="/static/ui.js"></script>
+  <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+<script src="/static/chart.js" defer></script>
+<script src="/static/draw.js" defer></script>
+<script src="/static/ind.js" defer></script>
+<script src="/static/ui.js" defer></script>
 </head>
 <body>
 <h1>МиниТ <span class="lbl">живые графики · бета</span></h1>
@@ -136,7 +137,6 @@ PAGE = """<!doctype html>
     <div class="indpanel" id="indPanel">
       <label><input type="checkbox" id="ckSMA" checked> <span id="lblSMA">SMA</span></label>
       <label><input type="checkbox" id="ckSMA50"> <span id="lblSMA50">SMA50</span></label>
-      <label><input type="checkbox" id="ckSMA50"> SMA 50</label>
       <label><input type="checkbox" id="ckEMA"> EMA 20</label>
       <label><input type="checkbox" id="ckBB"> Bollinger (20,2)</label>
       <label><input type="checkbox" id="ckVOL" checked> Объём</label>
