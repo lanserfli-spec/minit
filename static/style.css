@@ -30,3 +30,10 @@ h1 { font-size:18px; font-weight:normal; margin:2px 0 10px; }
 .wl-tfs { display: flex; gap: 2px; flex-shrink: 0; }
 .wl-tf { background: #1f2733; color: #a5b0c0; border: 1px solid #2a2e39; border-radius: 3px; font-size: 10px; padding: 1px 4px; cursor: pointer; }
 .wl-tf:hover { background: #2a2e39; color: #fff; }
+/* === Этап 1: панели === */
+#live { display:flex; flex-direction:column; gap:6px; }
+.pan { background:#131722; border:1px solid #2a2e39; border-radius:4px; overflow:hidden; }
+#panMain { position:relative; height:calc(100vh - 220px); min-height:420px; }
+#panRSI, #panMACD, #panADX { height:140px; }
+.wl-tf.active { background:#2c3e50; color:#fff; }
+

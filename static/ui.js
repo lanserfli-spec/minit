@@ -25,7 +25,7 @@ function setMode(m) {
 }
 function clearAll() {
   saveArr(hlKey(), []); saveArr(segKey(), []);
-  redrawHL(); redrawOv();
+  redrawOv();
 }
 async function load(manual) {
   const inst = el('instSel').value;
@@ -40,52 +40,114 @@ async function load(manual) {
   } else {
     makeChart(intraday);
     updateSeries(data);
-    chart.timeScale().fitContent();
+    fitAll();
     lastKey = key;
   }
 }
 
+function openProps(obj) {
+  selObj = obj;
+  const seg = obj.type === 's';
+  el('props').style.display = 'flex';
+  el('inP1').value = seg ? getSegs()[obj.i].p1 : getHL()[obj.i];
+  el('spP2').style.display = seg ? '' : 'none';
+  el('spT1').style.display = seg ? '' : 'none';
+  el('spT2').style.display = seg ? '' : 'none';
+  if (seg) {
+    const s = getSegs()[obj.i];
+    el('inP2').value = s.p2;
+    el('inT1').value = fmtTime(s.t1);
+    el('inT2').value = fmtTime(s.t2);
+  }
+}
+function closeProps() { selObj = null; el('props').style.display = 'none'; redrawOv(); }
+function applyProps() {
+  if (!selObj) return;
+  const p1 = parseFloat(el('inP1').value);
+  if (selObj.type === 'h') {
+    if (!isNaN(p1)) {
+      const arr = getHL();
+      arr[selObj.i] = Math.round(p1 * 10000) / 10000;
+      saveArr(hlKey(), arr);
+    }
+  } else {
+    const arr = getSegs(); const s = arr[selObj.i]; if (!s) return;
+    const p2 = parseFloat(el('inP2').value);
+    if (!isNaN(p1)) s.p1 = Math.round(p1 * 10000) / 10000;
+    if (!isNaN(p2)) s.p2 = Math.round(p2 * 10000) / 10000;
+    const t1 = toTime(el('inT1').value), t2 = toTime(el('inT2').value);
+    if (t1 !== null) s.t1 = t1;
+    if (t2 !== null) s.t2 = t2;
+    saveArr(segKey(), arr);
+  }
+  closeProps();
+}
+function delSel() {
+  if (!selObj) return;
+  if (selObj.type === 'h') { const a = getHL(); a.splice(selObj.i, 1); saveArr(hlKey(), a); }
+  else { const a = getSegs(); a.splice(selObj.i, 1); saveArr(segKey(), a); }
+  closeProps();
+}
+function toTime(s) {
+  s = (s || '').trim(); if (!s) return null;
+  if (el('tfSel').value === 'D') {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const d = Date.parse(s);
+    return isNaN(d) ? null : new Date(d).toISOString().slice(0, 10);
+  }
+  if (/^\d+$/.test(s)) return parseInt(s, 10);
+  const d = Date.parse(s.replace(' ', 'T') + 'Z');
+  return isNaN(d) ? null : Math.floor(d / 1000);
+}
+function fmtTime(t) {
+  if (typeof t === 'string') return t;
+  const d = new Date(t * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) +
+         ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+}
+
+async function sendFb() {
+  const msg = el('fbMsg').value.trim();
+  if (!msg) { el('fbOk').textContent = 'напишите сообщение'; return; }
+  try {
+    const r = await fetch('/feedback', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ msg: msg, trap: el('fbTrap').value, email: el('fbMail').value })
+    });
+    const j = await r.json();
+    el('fbOk').textContent = j.ok ? 'отправлено, спасибо!' : (j.err || 'ошибка');
+    if (j.ok) el('fbMsg').value = '';
+  } catch (e) { el('fbOk').textContent = 'ошибка сети'; }
+}
+
 el('instSel').addEventListener('change', () => { localStorage.setItem('inst', el('instSel').value); fillTf(); lastKey = ""; load(); });
 el('tfSel').addEventListener('change', () => { localStorage.setItem('tf', el('tfSel').value); lastKey = ""; load(); });
-['ckSMA', 'ckSMA50', 'ckEMA', 'ckBB', 'ckVOL', 'ckOI', 'ckRSI', 'ckMACD', 'ckADX', 'ckPANE'].forEach(id => {
-  el(id).checked = sel(id, ['ckSMA', 'ckVOL', 'ckPANE'].includes(id) ? '1' : '0') === '1';
+['ckSMA', 'ckSMA50', 'ckEMA', 'ckBB', 'ckVOL', 'ckOI', 'ckRSI', 'ckMACD', 'ckADX'].forEach(id => {
+  el(id).checked = sel(id, ['ckSMA', 'ckVOL'].includes(id) ? '1' : '0') === '1';
   el(id).addEventListener('change', () => { localStorage.setItem(id, el(id).checked ? '1' : '0'); applyChecks(); redrawOv(); });
 });
-el('indBtn').addEventListener('click', e => { e.stopPropagation(); el('wlPanel').classList.remove('open'); el('indPanel').classList.toggle('open'); });
-document.addEventListener('click', e => { if (!el('indPanel').contains(e.target)) el('indPanel').classList.remove('open'); });
-function pickInst(k, tf) {
-  const instChanged = el('instSel').value !== k;
-  if (instChanged) { el('instSel').value = k; localStorage.setItem('inst', k); fillTf(); }
-  if (tf !== undefined) { el('tfSel').value = tf; localStorage.setItem('tf', tf); }
-  if (instChanged) el('instSel').dispatchEvent(new Event('change'));
-  else el('tfSel').dispatchEvent(new Event('change'));
-  buildWatchlist();
-  el('wlPanel').classList.remove('open');
+el('indBtn').addEventListener('click', () => el('indPanel').classList.toggle('open'));
+el('wlBtn').addEventListener('click', () => { renderWl(); el('wlPanel').classList.toggle('open'); });
+el('wlPanel').addEventListener('click', e => {
+  const t = e.target.closest('.wl-tf');
+  const it = t ? t.closest('.wl-item') : e.target.closest('.wl-item');
+  if (!it) return;
+  if (t) { localStorage.setItem('inst', t.dataset.inst); localStorage.setItem('tf', t.dataset.tf); }
+  else localStorage.setItem('inst', it.dataset.inst);
+  fillInst(); fillTf(); lastKey = ""; load(); renderWl();
+});
+function renderWl() {
+  const cur = el('instSel').value, tf = el('tfSel').value;
+  el('wlPanel').innerHTML = Object.keys(INSTRUMENTS).map(k => {
+    const i = INSTRUMENTS[k];
+    return '<div class="wl-item' + (k === cur ? ' active' : '') + '" data-inst="' + k + '">' +
+      '<span class="wl-name">' + i.label + '</span><span class="wl-tfs">' +
+      i.timeframes.map(x => '<span class="wl-tf' + (k === cur && x[0] === tf ? ' active' : '') +
+        '" data-inst="' + k + '" data-tf="' + x[0] + '">' + x[0] + '</span>').join('') +
+      '</span></div>';
+  }).join('');
 }
-function buildWatchlist() {
-  const list = el('wlPanel');
-  const cur = el('instSel').value;
-  list.innerHTML = Object.keys(INSTRUMENTS).map(k =>
-    '<div class="wl-item' + (k === cur ? ' active' : '') + '">' +
-    '<div class="wl-row">' +
-    '<span class="wl-name" data-inst="' + k + '">' + INSTRUMENTS[k].label + '</span>' +
-    '<span class="wl-tfs">' + INSTRUMENTS[k].timeframes.map(tf =>
-      '<span class="wl-tf" data-inst="' + k + '" data-tf="' + tf[0] + '">' + tf[0] + '</span>').join('') +
-    '</span></div></div>').join('');
-  list.querySelectorAll('.wl-item').forEach(item => {
-    const k = item.querySelector('.wl-name').dataset.inst;
-    item.onclick = () => { if (el('instSel').value !== k) pickInst(k); };
-    item.querySelectorAll('.wl-tf').forEach(btn => {
-      btn.onclick = e => { e.stopPropagation(); pickInst(k, btn.dataset.tf); };
-    });
-  });
-}
-el('instSel').addEventListener('change', buildWatchlist);
-el('wlBtn').addEventListener('click', e => { e.stopPropagation(); el('indPanel').classList.remove('open'); el('wlPanel').classList.toggle('open'); });
-document.addEventListener('click', e => { if (!el('wlPanel').contains(e.target)) el('wlPanel').classList.remove('open'); });
-setInterval(redrawOv, 400);
 
-fillInst();
-fillTf();
-buildWatchlist();
-load();
+fillInst(); fillTf(); renderWl(); load();
+

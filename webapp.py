@@ -1,5 +1,5 @@
 # ============================================================================
-# МиниТ — Мини-Терминал_v01 (Flask + Lightweight Charts v5)
+# МиниТ — Мини-Терминал_v01 (Flask + Lightweight Charts v4.2.3)
 # Copyright (c) 2026 МиниТ. Все права защищены.
 # Контакт для предложений и вопросов: ajndrey@yandex.ru
 # Поддержать проект (донаты): https://yoomoney.ru/to/41001504578880
@@ -144,14 +144,12 @@ PAGE = """<!doctype html>
       <label><input type="checkbox" id="ckRSI"> RSI</label>
       <label><input type="checkbox" id="ckMACD"> MACD</label>
       <label><input type="checkbox" id="ckADX"> ADX</label>
-      <label><input type="checkbox" id="ckPANE" checked> Панели</label>
     </div>
   </div>
   <button class="btn" onclick="load(true)">Обновить</button>
   <button class="btn" id="btnH" onclick="setMode('h')">Горизонталь</button>
   <button class="btn" id="btnS" onclick="setMode('s')">Отрезок</button>
   <button class="btn" onclick="clearAll()">Стереть</button>
-  <button class="btn" onclick="resetCuts()">Сброс</button>
   <a class="btn" href="https://yoomoney.ru/to/41001504578880" target="_blank">Поддержать проект 💛</a><button class="btn right" onclick="location.href='/rebuild'">PNG</button>
 </div>
 
@@ -165,15 +163,15 @@ PAGE = """<!doctype html>
   <button class="btn small" onclick="delSel()">Удалить линию</button>
   <button class="btn small" onclick="closeProps()">Отмена</button>
 </div>
-<div class="note">мышь — движение и зум; «Горизонталь» — щелчок ставит уровень; «Отрезок» — два щелчка;
-границы панелей тянуться мышкой за разделительную линию (курсор ↑↓)</div>
-<div id="live"><canvas id="ov"></canvas></div>
+<div class="note">мышь — движение и зум; «Горизонталь» — щелчок ставит уровень; «Отрезок» — два щелчка</div>
+<div id="live">
+  <div id="panMain" class="pan main"><canvas id="ov"></canvas></div>
+  <div id="panRSI" class="pan"></div>
+  <div id="panMACD" class="pan"></div>
+  <div id="panADX" class="pan"></div>
+</div>
 <script>
 const INSTRUMENTS = {inst_json};
-try {
-  const c = JSON.parse(localStorage.getItem('cuts') || 'null');
-  if (Array.isArray(c) && c.length === 4) cuts = c;
-} catch (e) {}
 </script>
 <div class="foot">
   <span>обратная связь:</span>
