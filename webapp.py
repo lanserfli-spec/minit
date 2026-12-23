@@ -149,6 +149,7 @@ PAGE = """<!doctype html>
   <button class="btn" onclick="load(true)">Обновить</button>
   <button class="btn" id="btnH" onclick="setMode('h')">Горизонталь</button>
   <button class="btn" id="btnS" onclick="setMode('s')">Отрезок</button>
+  <button class="btn" id="btnV" onclick="setMode('v')">Вертикаль</button>
   <button class="btn" onclick="clearAll()">Стереть</button>
   <a class="btn" href="https://yoomoney.ru/to/41001504578880" target="_blank">Поддержать проект 💛</a><button class="btn right" onclick="location.href='/rebuild'">PNG</button>
 </div>
@@ -166,9 +167,10 @@ PAGE = """<!doctype html>
 <div class="note">мышь — движение и зум; «Горизонталь» — щелчок ставит уровень; «Отрезок» — два щелчка</div>
 <div id="live">
   <div id="panMain" class="pan main"><canvas id="ov"></canvas></div>
-  <div id="panRSI" class="pan"></div>
-  <div id="panMACD" class="pan"></div>
-  <div id="panADX" class="pan"></div>
+  <div id="panRSI" class="pan"><canvas id="ovR"></canvas></div>
+  <div id="panMACD" class="pan"><canvas id="ovM"></canvas></div>
+  <div id="panADX" class="pan"><canvas id="ovA"></canvas></div>
+
 </div>
 <script>
 const INSTRUMENTS = {inst_json};
