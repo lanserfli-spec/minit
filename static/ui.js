@@ -36,9 +36,9 @@ async function load(manual) {
   const inst = el('instSel').value;
   const tf = el('tfSel').value;
   const resp = await fetch('/api/quotes?inst=' + inst + '&tf=' + tf);
-  const data = await resp.json();
+   const data = trimBars(await resp.json());
   gdata = data;
-  const intraday = tf !== 'D';
+  const intraday = ['D', '2D', 'W', 'M'].indexOf(tf) < 0;
   const key = inst + '|' + tf;
   segStart = null; preview = null;
   if (chart && key === lastKey) {
@@ -364,9 +364,15 @@ async function liveTick() {
       if (fresh.length === 1) { updateSeries(gdata); return; }
       fresh.shift();
     }
-    gdata = gdata.concat(fresh);
+    gdata = trimBars(gdata.concat(fresh));
     updateSeries(gdata);
   } catch (e) {}
 }
 setInterval(liveTick, 5000);
+function trimBars(arr) {
+  const sel = el('barsSel');
+  if (!sel) return arr;
+  const n = parseInt(sel.value, 10);
+  return n ? arr.slice(-n) : arr;
+}
 
