@@ -7,8 +7,6 @@ function getSegs(){ try { return JSON.parse(localStorage.getItem(segKey()) || '[
 function vlKey() { return 'vl2|' + curKey(); }
 function getVL()  { try { return JSON.parse(localStorage.getItem(vlKey()) || '[]'); } catch (e) { return []; } }
 function saveArr(k, arr) { localStorage.setItem(k, JSON.stringify(arr)); }
-function vlKey() { return 'vl2|' + curKey(); }
-function getVL()  { try { return JSON.parse(localStorage.getItem(vlKey()) || '[]'); } catch (e) { return []; } }
 
 function distSeg(x, y, s) {
   const ts = chart.timeScale();
