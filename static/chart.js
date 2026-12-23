@@ -18,6 +18,13 @@ function ema(vals, n) {
   const k = 2 / (n + 1); let prev = null;
   return vals.map(v => { prev = prev === null ? v : v * k + prev * (1 - k); return prev; });
 }
+function padTo(arr, T, data) {
+  if (!arr.length || !data.length) return arr;
+  const first = arr[0].time;
+  const out = [];
+  for (const d of data) { if (T(d) === first) break; out.push({ time: T(d) }); }
+  return out.concat(arr);
+}
 function rsiVals(data, n) {
   const out = [];
   if (data.length < n + 1) return out;
@@ -149,12 +156,12 @@ function makeChart(intraday) {
   }
 
   charts.forEach(c => {
-    c.timeScale().subscribeVisibleLogicalRangeChange(() => {
+      c.timeScale().subscribeVisibleLogicalRangeChange(() => {
       if (syncingRange) return;
-      const r = c.timeScale().getVisibleRange();
+      const r = c.timeScale().getVisibleLogicalRange();
       if (!r) return;
       syncingRange = true;
-      charts.forEach(o => { if (o !== c) try { o.timeScale().setVisibleRange(r); } catch (e) {} });
+      charts.forEach(o => { if (o !== c) try { o.timeScale().setVisibleLogicalRange(r); } catch (e) {} });
       syncingRange = false;
       if (c === chart) redrawOv();
     });
@@ -185,6 +192,11 @@ function makeChart(intraday) {
       const arr = getHL(); arr.push(Math.round(price * 10000) / 10000);
       saveArr(hlKey(), arr); redrawOv(); return;
     }
+    if (drawMode === 'v') {
+      const t = param.time !== undefined ? param.time : chart.timeScale().coordinateToTime(param.point.x);
+      if (t === null) return;
+      const arr = getVL(); arr.push(t); saveArr(vlKey(), arr); redrawOv(); return;
+    }
     if (drawMode === 's') {
       const t = param.time !== undefined ? param.time : chart.timeScale().coordinateToTime(param.point.x);
       if (t === null || price === null || isNaN(price)) return;
@@ -207,6 +219,12 @@ function makeChart(intraday) {
         bestD = Math.abs(y - param.point.y); best = { type: 'h', i: i };
       }
     });
+    getVL().forEach((t, i) => {
+      const x = chart.timeScale().timeToCoordinate(t);
+      if (x !== null && Math.abs(x - param.point.x) < 5 && bestD > Math.abs(x - param.point.x)) {
+        bestD = Math.abs(x - param.point.x); best = { type: 'v', i: i };
+      }
+    });
     if (best) openProps(best); else closeProps();
   });
 
@@ -217,11 +235,11 @@ function fitAll() {
   const charts = [chart, rsiChart, macdChart, adxChart].filter(Boolean);
   charts.forEach(c => c.timeScale().fitContent());
   if (!chart) return;
-  const r = chart.timeScale().getVisibleRange();
+  const r = chart.timeScale().getVisibleLogicalRange();
   if (!r) return;
   charts.forEach(c => {
     if (c === chart) return;
-    try { c.timeScale().setVisibleRange(r); } catch (e) {}
+    try { c.timeScale().setVisibleLogicalRange(r); } catch (e) {}
   });
 }
 
@@ -273,12 +291,12 @@ function updateSeries(data) {
   }
   const [ax, dpx, dnx] = adxVals(data, 14);
   ax.forEach(r => mapADX.set(T(data[r.i]), r.v));
-  svADX.setData(ax.map(r => ({ time: T(data[r.i]), value: r.v })));
-  svDIP.setData(dpx.map(r => ({ time: T(data[r.i]), value: r.v })));
-  svDIN.setData(dnx.map(r => ({ time: T(data[r.i]), value: r.v })));
+  svADX.setData(padTo(ax.map(r => ({ time: T(data[r.i]), value: r.v })), T, data));
+  svDIP.setData(padTo(dpx.map(r => ({ time: T(data[r.i]), value: r.v })), T, data));
+  svDIN.setData(padTo(dnx.map(r => ({ time: T(data[r.i]), value: r.v })), T, data));
   const rs = rsiVals(data, 14);
   rs.forEach(r => mapRSI.set(r.time, r.value));
-  svRSI.setData(rs);
+  svRSI.setData(padTo(rs, T, data));
   rsiLines.forEach(l => svRSI.removePriceLine(l));
   rsiLines = [];
   if (rs.length) {
@@ -291,12 +309,17 @@ function updateSeries(data) {
     const macd = closes.map((_, i) => ({ t: T(data[i]), v: e12[i] - e26[i] }));
     const sig = ema(macd.slice(25).map(x => x.v), 9);
     const md = macd.slice(25);
-    svMACD.setData(md.map((x, i) => ({ time: x.t, value: x.v })));
-    svSIG.setData(md.map((x, i) => ({ time: x.t, value: sig[i] })));
-    svM.setData(md.map((x, i) => ({ time: x.t, value: x.v - sig[i],
-      color: x.v - sig[i] >= 0 ? 'rgba(38,166,154,0.5)' : 'rgba(239,83,80,0.5)' })));
+    svMACD.setData(padTo(md.map((x, i) => ({ time: x.t, value: x.v })), T, data));
+    svSIG.setData(padTo(md.map((x, i) => ({ time: x.t, value: sig[i] })), T, data));
+    svM.setData(padTo(md.map((x, i) => ({ time: x.t, value: x.v - sig[i],
+      color: x.v - sig[i] >= 0 ? 'rgba(38,166,154,0.5)' : 'rgba(239,83,80,0.5)' })), T, data));
     md.forEach(x => mapMACD.set(x.t, x.v));
   }
   redrawOv(); applyChecks();
+  if (typeof rs !== 'undefined' && rs.length) setChipVal('valRSI', rs[rs.length - 1].value.toFixed(2));
+  if (typeof md !== 'undefined' && md.length) setChipVal('valMACD', md[md.length - 1].v.toFixed(3));
+  if (typeof ax !== 'undefined' && ax.length) setChipVal('valADX', ax[ax.length - 1].v.toFixed(1));
 }
+if (typeof layoutTimeAxis === 'function') layoutTimeAxis();
+
 

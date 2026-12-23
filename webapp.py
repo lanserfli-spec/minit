@@ -167,6 +167,7 @@ PAGE = """<!doctype html>
 <div class="note">мышь — движение и зум; «Горизонталь» — щелчок ставит уровень; «Отрезок» — два щелчка</div>
 <div id="live">
   <div id="panMain" class="pan main"><canvas id="ov"></canvas></div>
+  <div id="chipBar"><div id="chips"></div><button class="btn btn-mini" id="btnBar" onclick="toggleChips()" title="Свернуть/развернуть полосу">▾</button></div>
   <div id="panRSI" class="pan"><canvas id="ovR"></canvas></div>
   <div id="panMACD" class="pan"><canvas id="ovM"></canvas></div>
   <div id="panADX" class="pan"><canvas id="ovA"></canvas></div>

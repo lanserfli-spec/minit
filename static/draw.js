@@ -74,6 +74,7 @@ function redrawOv() {
   redrawVL();   // <-- вот эта строка
 }
 function redrawVL() {
+  const mainW = el('ov').width - chart.priceScale('right').width();
   [['ovR', rsiChart], ['ovM', macdChart], ['ovA', adxChart]].forEach(([id, c]) => {
     const cv = el(id); if (!cv || !c) return;
     if (cv.width !== cv.clientWidth || cv.height !== cv.clientHeight) {
@@ -82,14 +83,16 @@ function redrawVL() {
     const ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
     if (!getVL().length) return;
+    const pw = cv.width - c.priceScale('right').width();
+    const k = (pw > 0 && mainW > 0) ? mainW / pw : 1;
     ctx.lineWidth = 1;
     getVL().forEach(t => {
-      const x = c.timeScale().timeToCoordinate(t);
+      let x = c.timeScale().timeToCoordinate(t);
       if (x === null) return;
+      x = Math.round(x * k);
       ctx.strokeStyle = '#4aa3ff'; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke();
       ctx.setLineDash([]);
     });
   });
 }
-

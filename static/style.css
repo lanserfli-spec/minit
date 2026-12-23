@@ -39,4 +39,16 @@ h1 { font-size:18px; font-weight:normal; margin:2px 0 10px; }
 /* === вертикали на панелях === */
 .pan { position:relative; }
 #ovR, #ovM, #ovA { position:absolute; left:0; top:0; width:100%; height:100%; z-index:10; pointer-events:none; }
+/* === Этап 2: полоса чипов === */
+#chipBar { display:flex; align-items:center; gap:8px; padding:2px 6px; background:#141821; border-bottom:1px solid #262b36; }
+#chips { display:flex; align-items:center; gap:6px; overflow-x:auto; flex:1; }
+.btn-mini { padding:1px 8px; font-size:11px; }
+.chip { display:flex; align-items:center; gap:6px; padding:2px 8px; border:1px solid #2c3340; border-radius:12px; font-size:12px; cursor:pointer; user-select:none; white-space:nowrap; }
+.chip.on { border-color:#3d7eff; }
+.chip .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+.chip .val { color:#8fa3bf; min-width:44px; text-align:right; }
+.chip .set { display:none; align-items:center; gap:4px; color:#8fa3bf; }
+.chip.open .set { display:flex; }
+.chip input[type=number] { width:52px; background:#0d1016; color:#dce6f2; border:1px solid #2c3340; border-radius:4px; padding:1px 4px; font-size:12px; }
+
 

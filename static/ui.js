@@ -1,5 +1,7 @@
 function el(id) { return document.getElementById(id); }
 function sel(key, def) { const v = localStorage.getItem(key); return v === null ? def : v; }
+window.addEventListener('error', e =>
+console.warn('[МиниТ]', e.message, 'строка', e.lineno, e.filename));
 
 function fillInst() {
   const cur = sel('inst', 'rgbif');
@@ -22,9 +24,11 @@ function setMode(m) {
   el('btnS').textContent = 'Отрезок';
   el('btnH').classList.toggle('on', drawMode === 'h');
   el('btnS').classList.toggle('on', drawMode === 's');
+  el('btnV').textContent = 'Вертикаль';
+  el('btnV').classList.toggle('on', drawMode === 'v');
 }
 function clearAll() {
-  saveArr(hlKey(), []); saveArr(segKey(), []);
+  saveArr(hlKey(), []); saveArr(segKey(), []); saveArr(vlKey(), []);
   redrawOv();
 }
 async function load(manual) {
@@ -44,14 +48,14 @@ async function load(manual) {
     lastKey = key;
   }
 }
-
 function openProps(obj) {
   selObj = obj;
   const seg = obj.type === 's';
+  const vln = obj.type === 'v';
   el('props').style.display = 'flex';
-  el('inP1').value = seg ? getSegs()[obj.i].p1 : getHL()[obj.i];
+  el('inP1').value = seg ? getSegs()[obj.i].p1 : (vln ? '' : getHL()[obj.i]);
   el('spP2').style.display = seg ? '' : 'none';
-  el('spT1').style.display = seg ? '' : 'none';
+  el('spT1').style.display = (seg || vln) ? '' : 'none';
   el('spT2').style.display = seg ? '' : 'none';
   if (seg) {
     const s = getSegs()[obj.i];
@@ -59,10 +63,16 @@ function openProps(obj) {
     el('inT1').value = fmtTime(s.t1);
     el('inT2').value = fmtTime(s.t2);
   }
+  if (vln) el('inT1').value = fmtTime(getVL()[obj.i]);
 }
 function closeProps() { selObj = null; el('props').style.display = 'none'; redrawOv(); }
 function applyProps() {
   if (!selObj) return;
+  if (selObj.type === 'v') {
+    const t = toTime(el('inT1').value);
+    if (t !== null) { const arr = getVL(); arr[selObj.i] = t; saveArr(vlKey(), arr); }
+    closeProps(); return;
+  }
   const p1 = parseFloat(el('inP1').value);
   if (selObj.type === 'h') {
     if (!isNaN(p1)) {
@@ -84,7 +94,8 @@ function applyProps() {
 }
 function delSel() {
   if (!selObj) return;
-  if (selObj.type === 'h') { const a = getHL(); a.splice(selObj.i, 1); saveArr(hlKey(), a); }
+  if (selObj.type === 'v') { const a = getVL(); a.splice(selObj.i, 1); saveArr(vlKey(), a); }
+  else if (selObj.type === 'h') { const a = getHL(); a.splice(selObj.i, 1); saveArr(hlKey(), a); }
   else { const a = getSegs(); a.splice(selObj.i, 1); saveArr(segKey(), a); }
   closeProps();
 }
@@ -150,4 +161,77 @@ function renderWl() {
 }
 
 fillInst(); fillTf(); renderWl(); load();
+// === Этап 2: чипы индикаторов ===
+const CHIP_DEFS = [
+  { id: 'RSI',  label: 'RSI',  color: '#b388ff', per: 14 },
+  { id: 'MACD', label: 'MACD', color: '#42a5f5', per: 12 },
+  { id: 'ADX',  label: 'ADX',  color: '#26c6da', per: 14 }
+];
+const PANCHART = { RSI: 'rsiChart', MACD: 'macdChart', ADX: 'adxChart' };
+const PANDIV   = { RSI: 'panRSI',   MACD: 'panMACD',   ADX: 'panADX'   };
+
+function setChipVal(id, t) {
+  const e = document.getElementById(id);
+  if (e) e.textContent = t;
+}
+
+function setPan(id, on) {
+  const pd = el(PANDIV[id]);
+  if (!pd) return;
+  pd.style.display = on ? '' : 'none';
+  const cb = document.getElementById('chk' + id);   // галочка старого меню, если есть
+  if (cb && cb.checked !== on) cb.checked = on;
+  layoutTimeAxis();
+}
+
+function layoutTimeAxis() {
+  let last = null;
+  Object.keys(PANCHART).forEach(id => {
+    const pd = el(PANDIV[id]);
+    if (pd && pd.style.display !== 'none') last = id;
+  });
+  Object.keys(PANCHART).forEach(id => {
+    const c = window[PANCHART[id]], pd = el(PANDIV[id]);
+    if (!c || !pd) return;
+    const showAxis = pd.style.display !== 'none' && id === last;
+    c.applyOptions({ timeScale: { visible: showAxis } });
+  });
+}
+
+function buildChips() {
+  const box = el('chips');
+  if (!box) return;
+  CHIP_DEFS.forEach(d => {
+    const c = document.createElement('div');
+    c.className = 'chip on';
+    c.id = 'chip' + d.id;
+    c.innerHTML =
+      '<input type="checkbox" id="chipEn' + d.id + '" checked>' +
+      '<span class="dot" style="background:' + d.color + '"></span>' +
+      '<b>' + d.label + '</b>' +
+      '<span class="val" id="val' + d.id + '">—</span>' +
+      '<span class="set"><label>период</label>' +
+      '<input type="number" id="per' + d.id + '" min="2" max="200" value="' + d.per + '"></span>';
+    box.appendChild(c);
+    const cb = c.querySelector('input[type=checkbox]');
+    cb.addEventListener('change', () => {
+      c.classList.toggle('on', cb.checked);
+      setPan(d.id, cb.checked);
+    });
+    c.addEventListener('click', e => {
+      if (e.target.tagName === 'INPUT') return;
+      c.classList.toggle('open');
+    });
+  });
+}
+
+function toggleChips() {
+  const b = el('chips');
+  const closed = b.style.display === 'none';
+  b.style.display = closed ? 'flex' : 'none';
+  el('btnBar').textContent = closed ? '▾' : '▸';
+}
+
+buildChips();
+
 
