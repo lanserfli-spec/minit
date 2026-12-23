@@ -50,5 +50,7 @@ h1 { font-size:18px; font-weight:normal; margin:2px 0 10px; }
 .chip .set { display:none; align-items:center; gap:4px; color:#8fa3bf; }
 .chip.open .set { display:flex; }
 .chip input[type=number] { width:52px; background:#0d1016; color:#dce6f2; border:1px solid #2c3340; border-radius:4px; padding:1px 4px; font-size:12px; }
+.chip .set label { font-size:11px; }
+.chip input[type=color] { width:22px; height:18px; padding:0; border:none; background:none; cursor:pointer; }
 
 

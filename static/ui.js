@@ -163,9 +163,9 @@ function renderWl() {
 fillInst(); fillTf(); renderWl(); load();
 // === Этап 2: чипы индикаторов ===
 const CHIP_DEFS = [
-  { id: 'RSI',  label: 'RSI',  color: '#b388ff', per: 14 },
-  { id: 'MACD', label: 'MACD', color: '#42a5f5', per: 12 },
-  { id: 'ADX',  label: 'ADX',  color: '#26c6da', per: 14 }
+  { id: 'RSI',  label: 'RSI',  color: '#b48ce0' },
+  { id: 'MACD', label: 'MACD', color: '#4aa3ff' },
+  { id: 'ADX',  label: 'ADX',  color: '#26c6da' }
 ];
 const PANCHART = { RSI: 'rsiChart', MACD: 'macdChart', ADX: 'adxChart' };
 const PANDIV   = { RSI: 'panRSI',   MACD: 'panMACD',   ADX: 'panADX'   };
@@ -179,7 +179,7 @@ function setPan(id, on) {
   const pd = el(PANDIV[id]);
   if (!pd) return;
   pd.style.display = on ? '' : 'none';
-  const cb = document.getElementById('chk' + id);   // галочка старого меню, если есть
+  const cb = document.getElementById('chk' + id);
   if (cb && cb.checked !== on) cb.checked = on;
   layoutTimeAxis();
 }
@@ -193,8 +193,49 @@ function layoutTimeAxis() {
   Object.keys(PANCHART).forEach(id => {
     const c = window[PANCHART[id]], pd = el(PANDIV[id]);
     if (!c || !pd) return;
-    const showAxis = pd.style.display !== 'none' && id === last;
-    c.applyOptions({ timeScale: { visible: showAxis } });
+    c.applyOptions({ timeScale: { visible: pd.style.display !== 'none' && id === last } });
+  });
+}
+function chipFields(id) {
+  if (id === 'RSI')  return '<label>период</label><input type="number" id="perRSI" min="2" max="200" value="' + RSI_N + '">';
+  if (id === 'ADX')  return '<label>период</label><input type="number" id="perADX" min="2" max="200" value="' + ADX_N + '">';
+  if (id === 'MACD') return '<label>быстрый</label><input type="number" id="perMF" min="1" max="100" value="' + MACD_F + '">' +
+    '<label>медленный</label><input type="number" id="perMS" min="2" max="200" value="' + MACD_S + '">' +
+    '<label>сигнал</label><input type="number" id="perMG" min="1" max="100" value="' + MACD_G + '">';
+  return '';
+}
+
+function initChipSettings() {
+  if (typeof RSI_N === 'undefined') return;   // chart.js ещё не загрузился — не крашимся
+  CHIP_DEFS.forEach(d => {
+    const c = document.getElementById('chip' + d.id);
+    if (!c) return;
+    const setBox = c.querySelector('.set');
+    setBox.insertAdjacentHTML('beforeend',
+      chipFields(d.id) +
+      '<input type="color" id="col' + d.id + '" value="' + d.color + '" title="Цвет линии">');
+    setBox.querySelectorAll('input[type=number]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const v = Math.max(+inp.min, Math.min(+inp.max, parseInt(inp.value, 10) || 0));
+        if (!v) return;
+        inp.value = v;
+        if (inp.id === 'perRSI') RSI_N = v;
+        if (inp.id === 'perADX') ADX_N = v;
+        if (inp.id === 'perMF')  MACD_F = v;
+        if (inp.id === 'perMS')  MACD_S = v;
+        if (inp.id === 'perMG')  MACD_G = v;
+        updateSeries();
+      });
+    });
+    const col = setBox.querySelector('input[type=color]');
+    col.addEventListener('input', () => {
+      const dot = c.querySelector('.dot');
+      dot.style.background = col.value;
+      if (d.id === 'RSI'  && svRSI)  svRSI.applyOptions({ color: col.value });
+      if (d.id === 'MACD' && svMACD) svMACD.applyOptions({ color: col.value });
+      if (d.id === 'ADX'  && svADX)  svADX.applyOptions({ color: col.value });
+      redrawOv();
+    });
   });
 }
 
@@ -210,8 +251,7 @@ function buildChips() {
       '<span class="dot" style="background:' + d.color + '"></span>' +
       '<b>' + d.label + '</b>' +
       '<span class="val" id="val' + d.id + '">—</span>' +
-      '<span class="set"><label>период</label>' +
-      '<input type="number" id="per' + d.id + '" min="2" max="200" value="' + d.per + '"></span>';
+      '<span class="set"></span>';
     box.appendChild(c);
     const cb = c.querySelector('input[type=checkbox]');
     cb.addEventListener('change', () => {
@@ -225,12 +265,8 @@ function buildChips() {
   });
 }
 
-function toggleChips() {
-  const b = el('chips');
-  const closed = b.style.display === 'none';
-  b.style.display = closed ? 'flex' : 'none';
-  el('btnBar').textContent = closed ? '▾' : '▸';
-}
+buildChips();
+initChipSettings();
 
 buildChips();
 

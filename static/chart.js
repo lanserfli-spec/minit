@@ -4,6 +4,7 @@ let rsiChart = null, svRSI = null;
 let macdChart = null, svMACD = null, svSIG = null, svM = null;
 let adxChart = null, svADX = null, svDIP = null, svDIN = null;
 let rsiLines = [];
+let RSI_N = 14, ADX_N = 14, MACD_F = 12, MACD_S = 26, MACD_G = 9;
 let lastKey = "";
 let drawMode = null;
 let segStart = null;
@@ -314,10 +315,10 @@ function updateSeries(data) {
     svM.setData(padTo(md.map((x, i) => ({ time: x.t, value: x.v - sig[i],
       color: x.v - sig[i] >= 0 ? 'rgba(38,166,154,0.5)' : 'rgba(239,83,80,0.5)' })), T, data));
     md.forEach(x => mapMACD.set(x.t, x.v));
+    setChipVal('valMACD', md[md.length - 1].v.toFixed(3));
   }
   redrawOv(); applyChecks();
   if (typeof rs !== 'undefined' && rs.length) setChipVal('valRSI', rs[rs.length - 1].value.toFixed(2));
-  if (typeof md !== 'undefined' && md.length) setChipVal('valMACD', md[md.length - 1].v.toFixed(3));
   if (typeof ax !== 'undefined' && ax.length) setChipVal('valADX', ax[ax.length - 1].v.toFixed(1));
 }
 if (typeof layoutTimeAxis === 'function') layoutTimeAxis();
