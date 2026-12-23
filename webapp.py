@@ -14,14 +14,15 @@ from datetime import datetime
 
 TRADING = os.path.expanduser("~/trading")
 DATA = os.path.expanduser("~/trading/data")
+BASE = os.path.expanduser("~/trading/base")
 CHARTS = os.path.expanduser("~/trading/charts")
 app = Flask(__name__)
 
 INSTRUMENTS = {
     "rgbif": {"label": "RGBIF — фьючерс", "folder": "rgbif_daily", "kind": "moex_csv",
               "timeframes": [["D", "день"]]},
-    "ofz26238": {"label": "ОФЗ 26238 — фьючерс", "folder": "ofz26238_1min", "kind": "finam_txt",
-                 "timeframes": [["1", "1 мин"], ["5", "5 мин"], ["15", "15 мин"], ["60", "1 час"]]},
+     "ofz26238": {"label": "ОФЗ 26238 — фьючерс", "folder": "ofz26238_1min.csv", "kind": "csv_dt",
+              "timeframes": [["1", "1 мин"], ["5", "5 мин"], ["15", "15 мин"], ["60", "1 час"]]},
 }
 
 def newest(folder, pattern):
@@ -78,6 +79,23 @@ def parse_finam_txt(path):
                      "v": to_int(p[8]), "oi": to_int(p[9]) if len(p) > 9 else 0})
     return rows
 
+def parse_csv_dt(path):
+    rows = []
+    for line in read_text(path).splitlines()[1:]:
+        p = line.strip().split(",")
+        if len(p) < 6:
+            continue
+        try:
+            t = datetime.strptime(p[0], "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            continue
+        rows.append({"t": calendar.timegm(t.timetuple()), "d": "",
+                     "o": to_float(p[1]), "h": to_float(p[2]),
+                     "l": to_float(p[3]), "c": to_float(p[4]),
+                     "v": to_int(p[5]), "oi": 0})
+    return rows
+
+
 def resample(rows, minutes):
     step = minutes * 60
     out = OrderedDict()
@@ -102,12 +120,21 @@ def api_quotes():
     cfg = INSTRUMENTS.get(inst)
     if not cfg:
         return jsonify([])
-    path = newest(cfg["folder"], "*.csv" if cfg["kind"] == "moex_csv" else "*.txt")
-    if not path:
-        return jsonify([])
-    rows = parse_moex_csv(path) if cfg["kind"] == "moex_csv" else parse_finam_txt(path)
+    if cfg["kind"] == "csv_dt":
+        path = os.path.join(BASE, cfg["folder"])
+        if not os.path.exists(path):
+            return jsonify([])
+        rows = parse_csv_dt(path)
+    else:
+        path = newest(cfg["folder"], "*.csv" if cfg["kind"] == "moex_csv" else "*.txt")
+        if not path:
+            return jsonify([])
+        rows = parse_moex_csv(path) if cfg["kind"] == "moex_csv" else parse_finam_txt(path)
     if tf != "D" and tf != "1":
         rows = resample(rows, int(tf))
+    from_t = request.args.get("from", type=int)
+    if from_t:
+        rows = [r for r in rows if r["t"] >= from_t]
     return jsonify(rows)
 
 PAGE = """<!doctype html>

@@ -1,3 +1,4 @@
+var gdata = [];
 function el(id) { return document.getElementById(id); }
 function sel(key, def) { const v = localStorage.getItem(key); return v === null ? def : v; }
 window.addEventListener('error', e =>
@@ -36,6 +37,7 @@ async function load(manual) {
   const tf = el('tfSel').value;
   const resp = await fetch('/api/quotes?inst=' + inst + '&tf=' + tf);
   const data = await resp.json();
+  gdata = data;
   const intraday = tf !== 'D';
   const key = inst + '|' + tf;
   segStart = null; preview = null;
@@ -345,3 +347,26 @@ function toggleChips() {
     btn.textContent = '▸';
   }
 })();
+// === Этап 4: живое обновление ===
+async function liveTick() {
+  try {
+    if (document.hidden || !gdata.length) return;
+    const inst = el('instSel').value;
+    const tf = el('tfSel').value;
+    const key = inst + '|' + tf;
+    if (key !== lastKey) return;
+    const fromT = gdata[gdata.length - 1].t;
+    const resp = await fetch('/api/quotes?inst=' + inst + '&tf=' + tf + '&from=' + fromT);
+    const fresh = await resp.json();
+    if (!fresh.length) return;
+    if (fresh[0].t === gdata[gdata.length - 1].t) {
+      gdata[gdata.length - 1] = fresh[0];      // доросшая последняя свеча — заменяем
+      if (fresh.length === 1) { updateSeries(gdata); return; }
+      fresh.shift();
+    }
+    gdata = gdata.concat(fresh);
+    updateSeries(gdata);
+  } catch (e) {}
+}
+setInterval(liveTick, 5000);
+
