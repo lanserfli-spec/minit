@@ -5,6 +5,14 @@ let macdChart = null, svMACD = null, svSIG = null, svM = null;
 let adxChart = null, svADX = null, svDIP = null, svDIN = null;
 let rsiLines = [];
 let RSI_N = 14, ADX_N = 14, MACD_F = 12, MACD_S = 26, MACD_G = 9;
+try {
+  const sv = JSON.parse(localStorage.getItem('minit_inds') || '{}');
+  if (sv.RSI_N)  RSI_N = sv.RSI_N;
+  if (sv.ADX_N)  ADX_N = sv.ADX_N;
+  if (sv.MACD_F) MACD_F = sv.MACD_F;
+  if (sv.MACD_S) MACD_S = sv.MACD_S;
+  if (sv.MACD_G) MACD_G = sv.MACD_G;
+} catch (e) {}
 let lastKey = "";
 let drawMode = null;
 let segStart = null;

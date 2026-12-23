@@ -225,6 +225,7 @@ function initChipSettings() {
         if (inp.id === 'perMS')  MACD_S = v;
         if (inp.id === 'perMG')  MACD_G = v;
         updateSeries();
+        saveChipState();
       });
     });
     const col = setBox.querySelector('input[type=color]');
@@ -235,6 +236,7 @@ function initChipSettings() {
       if (d.id === 'MACD' && svMACD) svMACD.applyOptions({ color: col.value });
       if (d.id === 'ADX'  && svADX)  svADX.applyOptions({ color: col.value });
       redrawOv();
+      saveChipState();
     });
   });
 }
@@ -257,6 +259,7 @@ function buildChips() {
     cb.addEventListener('change', () => {
       c.classList.toggle('on', cb.checked);
       setPan(d.id, cb.checked);
+      saveChipState();
     });
     c.addEventListener('click', e => {
       if (e.target.tagName === 'INPUT') return;
@@ -270,4 +273,75 @@ initChipSettings();
 
 buildChips();
 
+const chipsBox = el('chips');
+if (chipsBox) chipsBox.addEventListener('wheel', e => {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+    chipsBox.scrollLeft += e.deltaY;
+    e.preventDefault();
+  }
+}, { passive: false });
 
+// === Этап 3: сохранение настроек ===
+function chipColors() {
+  const o = {};
+  CHIP_DEFS.forEach(d => {
+    const inp = document.getElementById('col' + d.id);
+    o[d.id] = inp ? inp.value : d.color;
+  });
+  return o;
+}
+
+function saveChipState() {
+  const on = {};
+  CHIP_DEFS.forEach(d => {
+    const cb = document.getElementById('chipEn' + d.id);
+    on[d.id] = cb ? cb.checked : true;
+  });
+  const box = el('chips'), btn = el('btnBar');
+  const st = {
+    RSI_N, ADX_N, MACD_F, MACD_S, MACD_G,
+    colors: chipColors(), on: on,
+    barOpen: box && btn ? box.style.display !== 'none' : true
+  };
+  localStorage.setItem('minit_inds', JSON.stringify(st));
+}
+
+function toggleChips() {
+  const b = el('chips');
+  const closed = b.style.display === 'none';
+  b.style.display = closed ? 'flex' : 'none';
+  el('btnBar').textContent = closed ? '▸' : '▾';
+  if (typeof saveChipState === 'function') saveChipState();
+}
+
+(function restoreChipState() {
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem('minit_inds') || 'null'); } catch (e) {}
+  if (!st) return;
+  CHIP_DEFS.forEach(d => {
+    const c = document.getElementById('chip' + d.id);
+    if (!c) return;
+    // цвет точки и линии
+    const col = st.colors && st.colors[d.id];
+    if (col) {
+      c.querySelector('.dot').style.background = col;
+      const inp = document.getElementById('col' + d.id);
+      if (inp) inp.value = col;
+      if (d.id === 'RSI'  && typeof svRSI  !== 'undefined' && svRSI)  svRSI.applyOptions({ color: col });
+      if (d.id === 'MACD' && typeof svMACD !== 'undefined' && svMACD) svMACD.applyOptions({ color: col });
+      if (d.id === 'ADX'  && typeof svADX  !== 'undefined' && svADX)  svADX.applyOptions({ color: col });
+    }
+    // вкл/выкл панели
+    const on = !st.on || st.on[d.id] !== false;
+    const cb = document.getElementById('chipEn' + d.id);
+    if (cb) cb.checked = on;
+    c.classList.toggle('on', on);
+    setPan(d.id, on);
+  });
+  // свёрнута ли полоса
+  const box = el('chips'), btn = el('btnBar');
+  if (box && btn && st.barOpen === false) {
+    box.style.display = 'none';
+    btn.textContent = '▸';
+  }
+})();
