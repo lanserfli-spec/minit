@@ -361,11 +361,71 @@ async function liveTick() {
     if (!fresh.length) return;
     if (fresh[0].t === gdata[gdata.length - 1].t) {
       gdata[gdata.length - 1] = fresh[0];      // доросшая последняя свеча — заменяем
-      if (fresh.length === 1) { updateSeries(gdata); return; }
+      if (fresh.length === 1) { updateSeries(gdata); checkAlerts(); return; }
       fresh.shift();
     }
     gdata = trimBars(gdata.concat(fresh));
     updateSeries(gdata);
+    checkAlerts();
+  } catch (e) {}
+}
+let prevPx = null;
+let actx = null;
+function alertBeep() {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = 880;
+    o.connect(g); g.connect(actx.destination);
+    g.gain.setValueAtTime(0.3, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.6);
+    o.start(); o.stop(actx.currentTime + 0.6);
+  } catch (e) {}
+}
+function alertToast(msg) {
+  let t = document.getElementById('alertToast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'alertToast';
+    t.style.cssText = 'position:fixed;top:14px;right:14px;z-index:9999;display:none;' +
+      'background:#4a2c2c;color:#ffd9d9;padding:10px 14px;border-radius:8px;' +
+      'font:13px sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.5);max-width:340px';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(alertToast._tm);
+  alertToast._tm = setTimeout(function() { t.style.display = 'none'; }, 6000);
+}
+function checkAlerts() {
+  try {
+    if (!gdata.length) return;
+    const b = gdata[gdata.length - 1];
+    const price = b.c;
+    const hi = b.h, lo = b.l;
+    const hls = getHL();
+    if (prevPx === null || !hls.length) { prevPx = price; return; }
+    const fKey = 'alertFired|' + curKey();
+    const fired = JSON.parse(localStorage.getItem(fKey) || '{}');
+    let changed = false;
+    hls.forEach(function(lv) {
+      if (typeof lv !== 'number' || !isFinite(lv)) return;
+      const k = String(lv);
+      const crossed =
+        (prevPx < lv && hi >= lv) ||   // подходили снизу — тень или закрытие дотянулись
+        (prevPx > lv && lo <= lv);     // подходили сверху — тень или закрытие дотянулись
+      if (crossed && !fired[k]) {
+        fired[k] = Date.now();
+        changed = true;
+        alertBeep();
+        alertToast('Алерт: касание уровня ' + lv + ' (цена ' + price + ')');
+      } else if (!crossed && Math.abs(price - lv) > price * 0.0005 && fired[k]) {
+        delete fired[k];
+        changed = true;
+      }
+    });
+    if (changed) localStorage.setItem(fKey, JSON.stringify(fired));
+    prevPx = price;
   } catch (e) {}
 }
 setInterval(liveTick, 5000);
@@ -376,3 +436,55 @@ function trimBars(arr) {
   return n ? arr.slice(-n) : arr;
 }
 
+
+// === Кнопка вкл/выкл подкачки ===
+function setPwr(on) {
+  const b = el('pwrBtn');
+  b.style.background = on ? '#2e7d32' : '#b71c1c';
+  b.style.color = '#fff';
+  b.title = on ? 'Выключить выход в интернет и подкачку' : 'Включить подкачку данных';
+}
+el('pwrBtn').addEventListener('click', async () => {
+  const d = await (await fetch('/uptoggle', {method: 'POST'})).json();
+  setPwr(d.on);
+});
+fetch('/upstatus').then(r => r.json()).then(d => setPwr(d.on));
+
+// === Снимок графика: каждый слой рисуем на своём месте без растяжения ===
+function saveShot() {
+  const pans = Array.from(document.querySelectorAll('#live .pan'));
+  if (!pans.length) return;
+  const parts = []; let totalH = 0;
+  pans.forEach(p => {
+    const w = p.offsetWidth, h = p.offsetHeight;
+    if (!w || !h) return;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    const pr = p.getBoundingClientRect();
+    p.querySelectorAll('canvas').forEach(cv => {
+      const r = cv.getBoundingClientRect();
+      if (!cv.width || !cv.height || r.width < 1 || r.height < 1) return;
+      ctx.drawImage(cv, 0, 0, cv.width, cv.height,
+                    r.left - pr.left, r.top - pr.top, r.width, r.height);
+    });
+    parts.push(c);
+    totalH += h + 4;
+  });
+  if (!parts.length) return;
+  const out = document.createElement('canvas');
+  out.width = parts[0].width; out.height = totalH;
+  const octx = out.getContext('2d');
+  octx.fillStyle = '#ffffff';
+  octx.fillRect(0, 0, out.width, out.height);
+  let y = 0;
+  parts.forEach(c => { octx.drawImage(c, 0, y); y += c.height + 4; });
+  fetch('/save_shot', {method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({img: out.toDataURL('image/png')})})
+    .then(r => r.json())
+    .then(d => { if (!d.ok) console.warn('[МиниТ] снимок не сохранён'); })
+    .catch(e => console.warn('[МиниТ]', e.message));
+}

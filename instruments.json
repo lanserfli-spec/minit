@@ -1,0 +1,115 @@
+{
+  "rgbif": {
+    "label": "RGBIF",
+    "folder": "base/rgbif_daily.csv",
+    "kind": "moex_csv",
+    "timeframes": [
+      [
+        "D",
+        "день"
+      ]
+    ]
+  },
+  "ofz26238": {
+    "label": "ОФЗ 26238",
+    "folder": "ofz26238_1min.csv",
+    "kind": "csv_dt",
+    "timeframes": [
+      [
+        "1",
+        "1 мин"
+      ],
+      [
+        "5",
+        "5 мин"
+      ],
+      [
+        "15",
+        "15 мин"
+      ],
+      [
+        "30",
+        "30 мин"
+      ],
+      [
+        "60",
+        "1 час"
+      ],
+      [
+        "120",
+        "2 часа"
+      ],
+      [
+        "240",
+        "4 часа"
+      ],
+      [
+        "720",
+        "12 часов"
+      ],
+      [
+        "D",
+        "день"
+      ],
+      [
+        "2D",
+        "2 дня"
+      ],
+      [
+        "W",
+        "неделя"
+      ],
+      [
+        "MN",
+        "месяц"
+      ]
+    ]
+  },
+  "srh7": {
+    "kind": "moex_csv",
+    "folder": "/home/padomir/trading/data/inbox/SRH7-05032026-18122026.csv",
+    "name": "SRH7",
+    "label": "SRH7",
+    "timeframes": [
+      [
+        "D",
+        "день"
+      ]
+    ]
+  },
+  "sber": {
+    "label": "Сбер",
+    "kind": "moex_csv",
+    "folder": "base/sber_daily.csv",
+    "timeframes": [
+      [
+        "D",
+        "день"
+      ]
+    ]
+  },
+  "ofzm": {
+    "label": "RGBIF",
+    "folder": "base/ofzm_1min.csv",
+    "kind": "moex_csv",
+    "timeframes": [
+      [
+        "1",
+        "минутка"
+      ]
+    ],
+    "name": "ОФЗ 26238 (минутки)"
+  },
+  "sberm": {
+    "label": "SBERM",
+    "folder": "base/sberm_1min.csv",
+    "kind": "moex_csv",
+    "timeframes": [
+      [
+        "1",
+        "минутка"
+      ]
+    ],
+    "name": "Сбер (минутки)"
+  }
+}

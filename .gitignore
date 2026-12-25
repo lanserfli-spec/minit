@@ -1,27 +1,11 @@
-# данные и логи — только локально
-data/
-feedback.log
-*.log
-
-# кэш Python
 __pycache__/
 *.pyc
-
-# окружение
+*.bak
+base/*.csv
+base/*.txt
+data/
+webapp.log
+instruments.json.bak
 venv/
-.env
-
-# редактор
-*.swp
-*~
-
-# система
-.DS_Store
-
-# бэкапы
-*.bak*
-
-# данные котировок и графики-снимки
-base/
-charts/
-static/et_preview_url.png
+webapp.py.bak*
+webapp.py.split*-bak

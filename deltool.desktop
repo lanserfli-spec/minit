@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Удалить инструмент
+Comment=Убрать бумагу из терминала
+Exec=/usr/bin/x-terminal-emulator -e /home/padomir/trading/deltool.sh
+Terminal=false
+Icon=emblem-uninstalled
+Categories=Office;Finance;

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Установить инструмент
+Comment=Добавить бумагу в терминал из выгрузки Финама
+Exec=/usr/bin/x-terminal-emulator -e /home/padomir/trading/insttool.sh
+Terminal=false
+Icon=emblem-installed
+Categories=Office;Finance;

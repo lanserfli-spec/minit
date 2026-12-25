@@ -7,6 +7,13 @@ h1 { font-size:18px; font-weight:normal; margin:2px 0 10px; }
 .btn.on { background:#7a5c2a; border-color:#b3873d; }
 .btn.right { margin-left:auto; }
 .btn.small { background:#2a2e39; border-color:#3a3f4b; }
+.btn.tbtn { width:34px; min-width:34px; max-width:38px; height:30px; padding:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-size:14px; line-height:1;
+  background:transparent; border:1px solid rgba(255,255,255,.14); border-radius:4px; }
+.btn.tbtn:hover { background:rgba(255,255,255,.08); }
+.btn.tbtn.right { margin-left:auto; }
+.btn.tbtn svg { display:block; }
 .ind { display:flex; gap:16px; align-items:center; font-size:14px; margin-bottom:6px; }
 .ind label { cursor:pointer; user-select:none; }
 .note { color:#8a90a0; font-size:13px; margin-bottom:6px; }
@@ -52,5 +59,7 @@ h1 { font-size:18px; font-weight:normal; margin:2px 0 10px; }
 .chip input[type=number] { width:52px; background:#0d1016; color:#dce6f2; border:1px solid #2c3340; border-radius:4px; padding:1px 4px; font-size:12px; }
 .chip .set label { font-size:11px; }
 .chip input[type=color] { width:22px; height:18px; padding:0; border:none; background:none; cursor:pointer; }
+#chips::-webkit-scrollbar { display:none; }
+#chips { scrollbar-width:none; -ms-overflow-style:none; }
 
 

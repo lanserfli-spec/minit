@@ -101,7 +101,12 @@ function makeChart(intraday) {
   [rsiChart, macdChart, adxChart].forEach(c => { if (c) c.remove(); });
   rsiChart = macdChart = adxChart = null;
   rsiLines = [];
-  timeOf = d => intraday ? d.t : d.d;
+  timeOf = d => {
+    if (intraday) return d.t;
+    if (d.d) return d.d;
+    const dt = new Date(d.t * 1000);
+    return { year: dt.getUTCFullYear(), month: dt.getUTCMonth() + 1, day: dt.getUTCDate() };
+  };
 
   chart = LightweightCharts.createChart(el('panMain'), {
     autoSize: true,
@@ -255,6 +260,11 @@ function fitAll() {
 function updateSeries(data) {
   if (!chart) return;
   const T = timeOf;
+  const seen = new Set();
+  data = data
+    .filter(d => { const t = T(d); if (t === undefined || t === null) return false;
+                   if (seen.has(t)) return false; seen.add(t); return true; })
+    .sort((a, b) => T(a) - T(b));
   mapClose.clear(); mapRSI.clear(); mapMACD.clear(); mapADX.clear();
   data.forEach(d => mapClose.set(T(d), d.c));
   candles.setData(data.map(d => ({ time: T(d), open: d.o, high: d.h, low: d.l, close: d.c })));
