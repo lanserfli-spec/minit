@@ -1,0 +1,26 @@
+app-id: io.github.lanserflispec.MiniT
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: minit-flatpak
+finish-args:
+  - --share=network
+  - --socket=x11
+  - --socket=wayland
+  - --filesystem=home
+modules:
+  - name: minit
+    buildsystem: simple
+    build-options:
+      build-args:
+        - --share=network
+    build-commands:
+      - mkdir -p /app/opt
+      - cp -r . /app/opt/trading
+      - pip install --ignore-installed --prefix=/app -r requirements.txt
+      - install -Dm755 bin/minit-flatpak /app/bin/minit-flatpak
+      - install -Dm644 io.github.lanserflispec.MiniT.desktop /app/share/applications/io.github.lanserflispec.MiniT.desktop
+      - install -Dm644 MiniT.png /app/share/icons/hicolor/256x256/apps/io.github.lanserflispec.MiniT.png
+    sources:
+      - type: dir
+        path: .

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MiniT
+Comment=Торговый терминал на Flask
+Exec=minit-flatpak
+Terminal=false
+Icon=io.github.lanserflispec.MiniT
+Categories=Office;Finance;
+
