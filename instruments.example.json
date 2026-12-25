@@ -1,0 +1,26 @@
+{
+  "demo": {
+    "label": "DEMO",
+    "folder": "base/example/sber_daily.csv",
+    "kind": "moex_csv",
+    "timeframes": [
+      [
+        "D",
+        "день"
+      ]
+    ],
+    "name": "Демо (дневки)"
+  },
+  "demo_m": {
+    "label": "DEMO_M",
+    "folder": "base/example/ofzm_1min.csv",
+    "kind": "csv_dt",
+    "timeframes": [
+      [
+        "1",
+        "минутка"
+      ]
+    ],
+    "name": "Демо (минутки)"
+  }
+}
