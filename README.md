@@ -33,3 +33,7 @@ CSV: date,open,high,low,close,vol,oi,dt — дата в виде 22.01.2025 ил
     resample.py агрегация таймфреймов
     static/     фронтенд (chart.js, ui.js)
     base/       данные (не коммитится)
+
+## Первый запуск
+
+    cp instruments.example.json instruments.json

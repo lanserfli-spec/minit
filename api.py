@@ -2,6 +2,29 @@ from flask import *
 from core import *
 
 
+def load_rows(cfg):
+    """Строки баров инструмента: выбор файла и парсера через фабрику. None — данных нет."""
+    if cfg["kind"] == "csv_dt":
+        path = os.path.join(BASE, cfg["folder"])
+        if not os.path.exists(path):
+            return None
+        return get_parser("csv_dt").parse(path)
+    f = cfg["folder"]
+    cands = [f] if os.path.isabs(f) else [os.path.join(BASE, f), os.path.join(ROOT, f)]
+    d = next((c for c in cands if os.path.isdir(c) or os.path.isfile(c)), cands[0])
+    path = d if os.path.isfile(d) else (newest(d, "*.csv") or newest(d, "*.txt") if d else None)
+    if not path:
+        print("DEBUG: файл не найден:", f, "| BASE =", BASE, flush=True)
+        return None
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        head = " ".join(fh.readline() for _ in range(10)).lower()
+    if "boardid" in head:
+        return get_parser("moex_csv").parse(path)
+    if "date,open,high,low" in head:
+        return get_parser("simple_csv").parse(path)
+    return get_parser("finam_txt").parse(path)
+
+
 @app.route("/favicon.ico")
 def favicon():
     # 1x1 прозрачный PNG — чтобы браузер не звал 404
@@ -21,27 +44,9 @@ def api_quotes():
     cfg = INSTRUMENTS.get(inst)
     if not cfg:
         return jsonify([])
-    if cfg["kind"] == "csv_dt":
-        path = os.path.join(BASE, cfg["folder"])
-        if not os.path.exists(path):
-            return jsonify([])
-        rows = parse_csv_dt(path)
-    else:
-        f = cfg["folder"]
-        cands = [f] if os.path.isabs(f) else [os.path.join(BASE, f), os.path.join(ROOT, f)]
-        d = next((c for c in cands if os.path.isdir(c) or os.path.isfile(c)), cands[0])
-        path = d if os.path.isfile(d) else (newest(d, "*.csv") or newest(d, "*.txt") if d else None)
-        if not path:
-            print("DEBUG: файл не найден:", f, "| BASE =", BASE, flush=True)
-            return jsonify([])
-        with open(path, encoding="utf-8", errors="replace") as f:
-            head = " ".join(f.readline() for _ in range(10)).lower()
-        if "boardid" in head:
-            rows = parse_moex_csv(path)
-        elif "date,open,high,low" in head:
-            rows = parse_simple_csv(path)
-        else:
-            rows = parse_finam_txt(path)
+    rows = load_rows(cfg)
+    if rows is None:
+        return jsonify([])
     if tf in ("D", "W", "MN", "2D") and cfg["kind"] == "csv_dt":
         rows = resample_daily(rows, tf)
     elif tf != "D" and tf != "1":
