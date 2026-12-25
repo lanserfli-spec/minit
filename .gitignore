@@ -9,3 +9,8 @@ instruments.json.bak
 venv/
 webapp.py.bak*
 webapp.py.split*-bak
+*.swp
+*.log
+charts/*.png
+static/*.bak*
+static/et_preview_url.png
