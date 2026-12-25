@@ -1,3 +1,5 @@
+import os
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 from flask import *
 from core import *
 
@@ -73,8 +75,8 @@ def uptoggle():
             f.write("1")
         on = True
         def run_now():
-            with open("/home/padomir/chartviewer/update.log", "ab") as lg:
-                subprocess.Popen(["/bin/bash", "/home/padomir/chartviewer/chart_update.sh"],
+            with open(os.path.join(BASE_DIR, "updater", "update.log"), "ab") as lg:
+                subprocess.Popen(["/bin/bash", os.path.join(BASE_DIR, "updater", "chart_update.sh")],
                                  stdout=lg, stderr=subprocess.STDOUT)
         threading.Thread(target=run_now, daemon=True).start()
     return jsonify({"on": on})

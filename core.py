@@ -1,3 +1,5 @@
+import os
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 from flask import Flask, send_from_directory, jsonify, request, redirect
 import calendar, csv, glob, json, os, subprocess
 from collections import OrderedDict
@@ -10,7 +12,7 @@ BASE = os.path.expanduser("~/trading/base")
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CHARTS = os.path.expanduser("~/trading/charts")
 app = Flask(__name__)
-INSTRUMENTS = json.load(open("/home/padomir/trading/instruments.json", encoding="utf-8"))
+INSTRUMENTS = json.load(open(os.path.join(BASE_DIR, "instruments.json"), encoding="utf-8"))
 PAGE = """<!doctype html>
 <html lang="ru">
 <head>
@@ -100,7 +102,7 @@ const INSTRUMENTS = {inst_json};
 """
 
 
-UPD_FLAG = "/home/padomir/chartviewer/update_on"
+UPD_FLAG = os.path.join(BASE_DIR, "updater", "update_on")
 
 
 FEEDBACK_FILE = os.path.expanduser("~/trading/feedback.log")
